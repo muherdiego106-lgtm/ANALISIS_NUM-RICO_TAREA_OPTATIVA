@@ -1,0 +1,1146 @@
+---
+title: "Tarea Optativa B."
+author: "Diego Ángel Muñoz Hernández"
+lang: es
+format: 
+  html:
+    grid:
+      body-width: 1200px
+---
+
+
+En los ejercicios 1-3 utilizar las funciones `fsolve` y `minimize` de `scipy.optimize` para obtener soluciones aproximadas. 
+
+```{python}
+#| code-fold: true
+import plotly.graph_objects as go
+from scipy import optimize
+import numpy as np
+import matplotlib.pyplot as plt
+from scipy.integrate import solve_bvp
+```
+
+
+## Ejercicio 1
+
+Aproxima la solución de los siguientes sistemas no lineales. Para cada inciso, grafica las curvas implícitas $f_1(x_1,x_2)=0$ y $f_2(x_1,x_2)=0$, indicando las soluciones encontradas.
+
+**(a)**
+
+\begin{eqnarray}
+4x_1^2 - 20x_1 + \frac{1}{4}x_2^2 + 8 &=& 0, \\
+\frac{1}{2}x_1 x_2^2 + 2x_1 - 5x_2 + 8 &=& 0.
+\end{eqnarray}
+
+```{python}
+#| code-fold: true
+#| fig-align: center
+
+def sistema_a(X):
+    x1, x2 = X
+    return [
+        4*x1**2 - 20*x1 + 0.25*x2**2 + 8,
+        0.5*x1*x2**2 + 2*x1 - 5*x2 + 8
+    ]
+
+# Curvas implícitas
+x1 = np.linspace(0, 5, 400)
+x2 = np.linspace(-5, 5, 400)
+X1, X2 = np.meshgrid(x1, x2)
+
+F1 = 4*X1**2 - 20*X1 + 0.25*X2**2 + 8
+F2 = 0.5*X1*X2**2 + 2*X1 - 5*X2 + 8
+
+# Soluciones con distintos puntos iniciales
+sol_a1 = optimize.fsolve(sistema_a, [0.5, -3])
+sol_a2 = optimize.fsolve(sistema_a, [4, 3])
+sol_a3 = optimize.fsolve(sistema_a, [0.5, 3])
+sol_a4 = optimize.fsolve(sistema_a, [4, -3])
+
+soluciones_a = [sol_a1, sol_a2, sol_a3, sol_a4]
+
+plt.figure(figsize=(8, 5))
+plt.contour(X1, X2, F1, levels=[0], colors='steelblue', label='f1=0')
+plt.contour(X1, X2, F2, levels=[0], colors='tomato', label='f2=0')
+for sol in soluciones_a:
+    plt.plot(sol[0], sol[1], 'ko', ms=6)
+    plt.annotate(f'({sol[0]:.2f}, {sol[1]:.2f})', xy=sol, textcoords='offset points', xytext=(8, 5))
+plt.xlabel('x1')
+plt.ylabel('x2')
+plt.title('Inciso a)')
+plt.legend(['f1=0', 'f2=0', 'Soluciones'])
+plt.grid(alpha=0.3)
+plt.show()
+
+```
+
+```{python}
+#| code-fold: true
+
+print("Inciso a) — Soluciones:")
+for i, sol in enumerate(soluciones_a):
+    res = sistema_a(sol)
+    if max(abs(res[0]), abs(res[1])) < 1e-8:
+        print(f"  Solución {i+1}: x1={sol[0]:.6f}, x2={sol[1]:.6f}")
+
+```
+
+
+**(b)**
+
+\begin{eqnarray}
+3x_1^2 - x_2^2 &=& 0, \\
+3x_1 x_2^2 - x_1^3 - 1 &=& 0.
+\end{eqnarray}
+
+```{python}
+#| code-fold: true
+#| fig-align: center
+def sistema_b(X):
+    x1, x2 = X
+    return [
+        3*x1**2 - x2**2,
+        3*x1*x2**2 - x1**3 - 1
+    ]
+
+x1 = np.linspace(-3, 3, 400)
+x2 = np.linspace(-3, 3, 400)
+X1, X2 = np.meshgrid(x1, x2)
+
+F1 = 3*X1**2 - X2**2
+F2 = 3*X1*X2**2 - X1**3 - 1
+
+sol_b1 = optimize.fsolve(sistema_b, [0.5, 1])
+sol_b2 = optimize.fsolve(sistema_b, [0.5, -1])
+sol_b3 = optimize.fsolve(sistema_b, [-1, 1])
+
+soluciones_b = [sol_b1, sol_b2, sol_b3]
+
+plt.figure(figsize=(8, 5))
+plt.contour(X1, X2, F1, levels=[0], colors='steelblue')
+plt.contour(X1, X2, F2, levels=[0], colors='tomato')
+for sol in soluciones_b:
+    plt.plot(sol[0], sol[1], 'ko', ms=6)
+    plt.annotate(f'({sol[0]:.2f}, {sol[1]:.2f})', xy=sol, textcoords='offset points', xytext=(8, 5))
+plt.xlabel('x1')
+plt.ylabel('x2')
+plt.title('Inciso b)')
+plt.legend(['f1=0', 'f2=0', 'Soluciones'])
+plt.grid(alpha=0.3)
+plt.show()
+
+```
+
+```{python}
+#| code-fold: true
+
+print("Inciso b) — Soluciones:")
+for i, sol in enumerate(soluciones_b):
+    res = sistema_b(sol)
+    if max(abs(res[0]), abs(res[1])) < 1e-8:
+        print(f"  Solución {i+1}: x1={sol[0]:.6f}, x2={sol[1]:.6f}")
+
+```
+
+
+**(c)**
+
+\begin{eqnarray}
+\log(x_1^2 + x_2^2) - \sin(x_1 x_2) &=& \log 2 + \log \pi, \\
+e^{x_1 - x_2} + \cos(x_1 x_2) &=& 0.
+\end{eqnarray}
+
+```{python}
+#| code-fold: true
+#| fig-align: center
+
+def sistema_c(X):
+    x1, x2 = X
+    return [
+        np.log(x1**2 + x2**2) - np.sin(x1*x2) - np.log(2) - np.log(np.pi),
+        np.exp(x1 - x2) + np.cos(x1*x2)
+    ]
+
+x1 = np.linspace(-4, 4, 400)
+x2 = np.linspace(-4, 4, 400)
+X1, X2 = np.meshgrid(x1, x2)
+
+F1 = np.log(X1**2 + X2**2 + 1e-10) - np.sin(X1*X2) - np.log(2) - np.log(np.pi)
+F2 = np.exp(X1 - X2) + np.cos(X1*X2)
+
+sol_c1 = optimize.fsolve(sistema_c, [1, 2])
+sol_c2 = optimize.fsolve(sistema_c, [-1, -2])
+sol_c3 = optimize.fsolve(sistema_c, [2, -1])
+
+soluciones_c = [sol_c1, sol_c2, sol_c3]
+
+plt.figure(figsize=(8, 5))
+plt.contour(X1, X2, F1, levels=[0], colors='steelblue')
+plt.contour(X1, X2, F2, levels=[0], colors='tomato')
+for sol in soluciones_c:
+    plt.plot(sol[0], sol[1], 'ko', ms=6)
+    plt.annotate(f'({sol[0]:.2f}, {sol[1]:.2f})', xy=sol, textcoords='offset points', xytext=(8, 5))
+plt.xlabel('x1')
+plt.ylabel('x2')
+plt.title('Inciso c)')
+plt.legend(['f1=0', 'f2=0', 'Soluciones'])
+plt.grid(alpha=0.3)
+plt.show()
+
+```
+
+```{python}
+#| code-fold: true
+#| fig-align: center
+
+print("Inciso c) — Soluciones:")
+for i, sol in enumerate(soluciones_c):
+    res = sistema_c(sol)
+    if max(abs(res[0]), abs(res[1])) < 1e-8:
+        print(f"  Solución {i+1}: x1={sol[0]:.6f}, x2={sol[1]:.6f}")
+
+```
+
+**(d)**
+
+\begin{eqnarray}
+\sin(4\pi x_1 x_2) - 2x_2 - x_1 &=& 0, \\
+\left(\frac{4\pi - 1}{4\pi}\right)(e^{2x_1} - e) + 4ex_2^2 - 2ex_1 &=& 0.
+\end{eqnarray}
+
+```{python}
+#| code-fold: true
+#| fig-align: center
+
+def sistema_d(X):
+    x1, x2 = X
+    return [
+        np.sin(4*np.pi*x1*x2) - 2*x2 - x1,
+        ((4*np.pi - 1)/(4*np.pi))*(np.exp(2*x1) - np.e) + 4*np.e*x2**2 - 2*np.e*x1
+    ]
+
+x1 = np.linspace(-1, 2, 400)
+x2 = np.linspace(-1, 1, 400)
+X1, X2 = np.meshgrid(x1, x2)
+
+F1 = np.sin(4*np.pi*X1*X2) - 2*X2 - X1
+F2 = ((4*np.pi - 1)/(4*np.pi))*(np.exp(2*X1) - np.e) + 4*np.e*X2**2 - 2*np.e*X1
+
+sol_d1 = optimize.fsolve(sistema_d, [0.5, 0])
+sol_d2 = optimize.fsolve(sistema_d, [1, 0.5])
+sol_d3 = optimize.fsolve(sistema_d, [1, -0.5])
+
+soluciones_d = [sol_d1, sol_d2, sol_d3]
+
+plt.figure(figsize=(8, 5))
+plt.contour(X1, X2, F1, levels=[0], colors='steelblue')
+plt.contour(X1, X2, F2, levels=[0], colors='tomato')
+for sol in soluciones_d:
+    plt.plot(sol[0], sol[1], 'ko', ms=6)
+    plt.annotate(f'({sol[0]:.2f}, {sol[1]:.2f})', xy=sol, textcoords='offset points', xytext=(8, 5))
+plt.xlabel('x1')
+plt.ylabel('x2')
+plt.title('Inciso d)')
+plt.legend(['f1=0', 'f2=0', 'Soluciones'])
+plt.grid(alpha=0.3)
+plt.show()
+
+```
+
+```{python}
+#| code-fold: true
+
+print("Inciso d) — Soluciones:")
+for i, sol in enumerate(soluciones_d):
+    res = sistema_d(sol)
+    if max(abs(res[0]), abs(res[1])) < 1e-8:
+        print(f"  Solución {i+1}: x1={sol[0]:.6f}, x2={sol[1]:.6f}")
+```
+
+
+---
+
+## Ejercicio 2
+
+Aproxima la solución de los siguientes sistemas no lineales.
+
+**(a)**
+
+\begin{eqnarray}
+15x_1 + x_2^2 - 4x_3 &=& 13, \\
+x_1^2 + 10x_2 - x_3 &=& 11, \\
+x_2^3 - 25x_3 &=& -22.
+\end{eqnarray}
+
+```{python}
+#| code-fold: true
+def sistema_a(X):
+    x1, x2, x3 = X
+    return [
+        15*x1 + x2**2 - 4*x3 - 13,
+        x1**2 + 10*x2 - x3 - 11,
+        x2**3 - 25*x3 + 22
+    ]
+
+sol_a = optimize.fsolve(sistema_a, [1, 1, 1])
+print("Inciso a) — Solución:")
+print(f"  x1={sol_a[0]:.6f}, x2={sol_a[1]:.6f}, x3={sol_a[2]:.6f}")
+print(f"  Verificación: {sistema_a(sol_a)}")
+
+```
+
+**(b)**
+
+\begin{eqnarray}
+10x_1 - 2x_2^2 + x_2 - 2x_3 - 5 &=& 0, \\
+8x_2^2 + 4x_3^2 - 9 &=& 0, \\
+8x_2 x_3 + 4 &=& 0.
+\end{eqnarray}
+
+```{python}
+#| code-fold: true
+def sistema_b(X):
+    x1, x2, x3 = X
+    return [
+        10*x1 - 2*x2**2 + x2 - 2*x3 - 5,
+        8*x2**2 + 4*x3**2 - 9,
+        8*x2*x3 + 4
+    ]
+
+sol_b1 = optimize.fsolve(sistema_b, [0.5,  1,  -1])
+sol_b2 = optimize.fsolve(sistema_b, [0.5, -1,   1])
+
+print("\nInciso b) — Soluciones:")
+for i, sol in enumerate([sol_b1, sol_b2]):
+    res = sistema_b(sol)
+    if max(abs(r) for r in res) < 1e-8:
+        print(f"  Solución {i+1}: x1={sol[0]:.6f}, x2={sol[1]:.6f}, x3={sol[2]:.6f}")
+        print(f"  Verificación: {[round(r, 10) for r in res]}")
+
+```
+
+
+**(c)**
+
+\begin{eqnarray}
+x_1^3 + x_1^2 x_2 - x_1 x_3 + 6 &=& 0, \\
+e^{x_1} + e^{x_2} - x_3 &=& 0, \\
+x_2^2 - 2x_1 x_3 &=& 4.
+\end{eqnarray}
+
+```{python}
+#| code-fold: true
+
+def sistema_c(X):
+    x1, x2, x3 = X
+    return [
+        x1**3 + x1**2*x2 - x1*x3 + 6,
+        np.exp(x1) + np.exp(x2) - x3,
+        x2**2 - 2*x1*x3 - 4
+    ]
+
+sol_c1 = optimize.fsolve(sistema_c, [-1, 1, 3])
+sol_c2 = optimize.fsolve(sistema_c, [-2, 2, 5])
+
+print("\nInciso c) — Soluciones:")
+for i, sol in enumerate([sol_c1, sol_c2]):
+    res = sistema_c(sol)
+    if max(abs(r) for r in res) < 1e-8:
+        print(f"  Solución {i+1}: x1={sol[0]:.6f}, x2={sol[1]:.6f}, x3={sol[2]:.6f}")
+        print(f"  Verificación: {[round(r, 10) for r in res]}")
+
+```
+
+**(d)**
+
+\begin{eqnarray}
+x_1 + \cos(x_1 x_2 x_3) - 1 &=& 0, \\
+(1 - x_1)^{1/4} + x_2 + 0.05x_3^2 - 0.15x_3 - 1 &=& 0, \\
+-x_1^2 - 0.1x_2^2 + 0.01x_2 + x_3 - 1 &=& 0.
+\end{eqnarray}
+
+```{python}
+#| code-fold: true
+
+def sistema_d(X):
+    x1, x2, x3 = X
+    return [
+        x1 + np.cos(x1*x2*x3) - 1,
+        (1 - x1)**0.25 + x2 + 0.05*x3**2 - 0.15*x3 - 1,
+        -x1**2 - 0.1*x2**2 + 0.01*x2 + x3 - 1
+    ]
+
+sol_d1 = optimize.fsolve(sistema_d, [0.5, 0, 1])
+sol_d2 = optimize.fsolve(sistema_d, [0, -0.5, 1])
+
+print("\nInciso d) — Soluciones:")
+for i, sol in enumerate([sol_d1, sol_d2]):
+    res = sistema_d(sol)
+    if max(abs(r) for r in res) < 1e-8:
+        print(f"  Solución {i+1}: x1={sol[0]:.6f}, x2={sol[1]:.6f}, x3={sol[2]:.6f}")
+        print(f"  Verificación: {[round(r, 10) for r in res]}")
+
+```
+
+---
+
+## Ejercicio 3
+
+Aproxima los mínimos de las siguientes funciones.
+
+**(a)** Grafica la superficie $z = g(x_1, x_2)$ indicando el mínimo encontrado.
+
+\begin{equation}
+g(x_1, x_2) = \cos(x_1 + x_2) + \sin x_1 + \cos x_2.
+\end{equation}
+
+```{python}
+#| code-fold: true
+#| fig-align: center
+
+def g_a(X):
+    x1, x2 = X
+    return np.cos(x1 + x2) + np.sin(x1) + np.cos(x2)
+
+sol_a = optimize.minimize(g_a, [0, 0])
+min_a = sol_a.x
+print("Inciso a) — Mínimo:")
+print(f"  x1={min_a[0]:.6f}, x2={min_a[1]:.6f}")
+print(f"  g(x1,x2)={sol_a.fun:.6f}")
+
+x1 = np.linspace(-4, 4, 200)
+x2 = np.linspace(-4, 4, 200)
+X1, X2 = np.meshgrid(x1, x2)
+Z = np.cos(X1 + X2) + np.sin(X1) + np.cos(X2)
+
+fig = go.Figure()
+fig.add_trace(go.Surface(x=X1, y=X2, z=Z, colorscale='viridis', opacity=0.9))
+fig.add_trace(go.Scatter3d(
+    x=[min_a[0]], y=[min_a[1]], z=[sol_a.fun],
+    mode='markers',
+    marker=dict(size=8, color='red'),
+    name='Mínimo'
+))
+fig.update_layout(
+    title='Inciso a) — g(x1,x2) = cos(x1+x2) + sin(x1) + cos(x2)',
+    scene=dict(xaxis_title='x1', yaxis_title='x2', zaxis_title='g(x1,x2)')
+)
+fig.show()
+
+```
+
+
+**(b)** Grafica la superficie $z = g(x_1, x_2)$ indicando el mínimo encontrado.
+
+\begin{equation}
+g(x_1, x_2) = 100(x_1^2 - x_2)^2 + (1 - x_1)^2.
+\end{equation}
+
+```{python}
+#| code-fold: true
+#| fig-align: center
+
+def g_b(X):
+    x1, x2 = X
+    return 100*(x1**2 - x2)**2 + (1 - x1)**2
+
+sol_b = optimize.minimize(g_b, [0, 0])
+min_b = sol_b.x
+print("\nInciso b) — Mínimo:")
+print(f"  x1={min_b[0]:.6f}, x2={min_b[1]:.6f}")
+print(f"  g(x1,x2)={sol_b.fun:.6f}")
+
+x1 = np.linspace(-2, 2, 200)
+x2 = np.linspace(-1, 3, 200)
+X1, X2 = np.meshgrid(x1, x2)
+Z = 100*(X1**2 - X2)**2 + (1 - X1)**2
+
+fig = go.Figure()
+fig.add_trace(go.Surface(x=X1, y=X2, z=Z, colorscale='viridis', opacity=0.9))
+fig.add_trace(go.Scatter3d(
+    x=[min_b[0]], y=[min_b[1]], z=[sol_b.fun],
+    mode='markers',
+    marker=dict(size=8, color='red'),
+    name='Mínimo'
+))
+fig.update_layout(
+    title='Inciso b) — Rosenbrock: g(x1,x2) = 100(x1²-x2)² + (1-x1)²',
+    scene=dict(xaxis_title='x1', yaxis_title='x2', zaxis_title='g(x1,x2)')
+)
+fig.show()
+
+```
+
+**(c)**
+
+\begin{equation}
+g(x_1, x_2, x_3) = x_1^2 + 2x_2^2 + x_3^2 - 2x_1 x_2 + 2x_1 - 2.5x_2 - x_3 + 2.
+\end{equation}
+
+```{python}
+#| code-fold: true
+
+def g_c(X):
+    x1, x2, x3 = X
+    return x1**2 + 2*x2**2 + x3**2 - 2*x1*x2 + 2*x1 - 2.5*x2 - x3 + 2
+
+sol_c = optimize.minimize(g_c, [0, 0, 0])
+min_c = sol_c.x
+print("\nInciso c) — Mínimo:")
+print(f"  x1={min_c[0]:.6f}, x2={min_c[1]:.6f}, x3={min_c[2]:.6f}")
+print(f"  g(x1,x2,x3)={sol_c.fun:.6f}")
+
+```
+
+**(d)**
+
+\begin{equation}
+g(x_1, x_2, x_3) = x_1^4 + 2x_2^4 + 3x_3^4 + 1.01.
+\end{equation}
+
+```{python}
+#| code-fold: true
+
+def g_d(X):
+    x1, x2, x3 = X
+    return x1**4 + 2*x2**4 + 3*x3**4 + 1.01
+
+sol_d = optimize.minimize(g_d, [1, 1, 1])
+min_d = sol_d.x
+print("\nInciso d) — Mínimo:")
+print(f"  x1={min_d[0]:.6f}, x2={min_d[1]:.6f}, x3={min_d[2]:.6f}")
+print(f"  g(x1,x2,x3)={sol_d.fun:.6f}")
+
+```
+
+---
+
+# Problemas de valor en la frontera para ecuaciones diferenciales ordinarias
+
+En esta tarea se presentan algunos problemas de valor en la frontera para ecuaciones diferenciales ordinarias. Consideraremos los problemas de valor en la frontera de dos puntos para la ecuación diferencial ordinaria de segundo orden de la forma
+\begin{equation}
+y'' = f(x, y, y'), \qquad a \leq x \leq b,
+\end{equation}
+junto con las condiciones de frontera
+\begin{equation}
+y(a) = \alpha, \qquad y(b) = \beta,
+\end{equation}
+donde $f$ es una función dada, y $\alpha$ y $\beta$ son constantes.
+
+## Ejercicio 4.
+
+Brinda la expresión de un problema lineal de valores en la frontera, enuncia el teorema de existencia y unicidad para este tipo de problemas, y explica el método de disparo lineal para brindar una solución aproximada. Consultar el archivo `BVP.pdf` del repositorio para obtener información adicional sobre este tema.
+
+## Ejercicio 4
+
+Un **problema lineal de valores en la frontera** de segundo orden tiene la forma:
+
+$$y'' = p(x)y' + q(x)y + r(x), \qquad a \leq x \leq b$$
+
+con condiciones de frontera:
+
+$$y(a) = \alpha, \qquad y(b) = \beta$$
+
+donde $p(x)$, $q(x)$ y $r(x)$ son funciones continuas en $[a, b]$.
+
+**Teorema de existencia y unicidad:** Si $p(x)$, $q(x)$ y $r(x)$ son continuas en $[a,b]$ y $q(x) > 0$ para todo $x \in [a,b]$, entonces el problema de valores en la frontera tiene solución única.
+
+**Método de disparo lineal:**
+
+La idea es convertir el problema de valores en la frontera en dos problemas de valor inicial. Se resuelven las siguientes dos EDOs en $[a, b]$:
+
+**Problema 1:** condición inicial $y_1(a) = \alpha$, $y_1'(a) = 0$
+
+$$y_1'' = p(x)y_1' + q(x)y_1 + r(x)$$
+
+**Problema 2:** condición inicial $y_2(a) = 0$, $y_2'(a) = 1$
+
+$$y_2'' = p(x)y_2' + q(x)y_2$$
+
+La solución del problema de valores en la frontera se obtiene como combinación lineal:
+
+$$y(x) = y_1(x) + \frac{\beta - y_1(b)}{y_2(b)} y_2(x)$$
+
+siempre que $y_2(b) \neq 0$.
+
+---
+
+Para cada uno de los siguientes problemas de valor en la frontera, utiliza la función `solve_bvp` de `scipy.integrate` para obtener una solución aproximada en el intervalo indicado. En caso que se brinde la solución exacta, compara ambas soluciones por medio de una gráfica del error absoluto y discute la precisión del método.
+
+
+## Ejercicio 5.
+
+\begin{equation}
+y'' = 4(y-x), \qquad 0 \leq x \leq 1, \quad y(0) = 0, \quad y(1) = 2.
+\end{equation}
+
+Solución exacta: $y(x) = \frac{e^2}{e^4-1}(e^{2x} - e^{-2x})+x$.
+
+```{python}
+#| code-fold: true
+#| fig-align: center
+
+y_exacta = lambda x: (np.exp(2)/(np.exp(4)-1))*(np.exp(2*x) - np.exp(-2*x)) + x
+
+def f(x, U):
+    u1, u2 = U
+    return np.vstack([u2, 4*(u1 - x)])
+
+def bc(Ua, Ub):
+    return np.array([Ua[0] - 0, Ub[0] - 2])
+
+x_values = np.linspace(0, 1, 100)
+U_init = np.zeros((2, x_values.size))
+
+sol = solve_bvp(f, bc, x_values, U_init)
+
+plt.figure(figsize=(8, 5))
+plt.plot(sol.x, sol.y[0], label='Aproximación solve_bvp')
+plt.plot(x_values, y_exacta(x_values), '--', label='Solución exacta')
+plt.xlabel('x')
+plt.ylabel('y')
+plt.title('Ejercicio 5 — BVP')
+plt.legend()
+plt.grid(alpha=0.3)
+plt.show()
+
+```
+
+```{python}
+#| code-fold: true
+#| fig-align: center
+
+plt.figure(figsize=(8, 5))
+plt.plot(sol.x, np.abs(sol.y[0] - y_exacta(sol.x)), label='Error absoluto')
+plt.xlabel('x')
+plt.ylabel('Error')
+plt.title('Ejercicio 5 — Error absoluto')
+plt.axhline(0, color='black', lw=1, ls='--')
+plt.legend()
+plt.grid(alpha=0.3)
+plt.show()
+
+```
+
+```{python}
+#| code-fold: true
+
+print(f"Error máximo: {np.max(np.abs(sol.y[0] - y_exacta(sol.x))):.2e}")
+
+```
+
+---
+
+## Ejercicio 6.
+
+\begin{equation}
+y'' = y' + 2y + \cos(x), \qquad 0 \leq x \leq \frac{\pi}{2}, \quad y(0) = -0.3, \quad y\left(\frac{\pi}{2}\right) = -0.1
+\end{equation}
+Solución exacta: $y(x) = -\frac{1}{10}(\sin(x) +3\, \cos(x))$.
+
+```{python}
+#| code-fold: true
+#| fig-align: center
+
+y_exacta = lambda x: -(1/10)*(np.sin(x) + 3*np.cos(x))
+
+def f(x, U):
+    u1, u2 = U
+    return np.vstack([u2, u2 + 2*u1 + np.cos(x)])
+
+
+def bc(Ua, Ub):
+    return np.array([Ua[0] + 0.3, Ub[0] + 0.1])
+
+x_values = np.linspace(0, np.pi/2, 100)
+U_init = np.zeros((2, x_values.size))
+
+sol = solve_bvp(f, bc, x_values, U_init)
+
+# Gráfica de la solución
+plt.figure(figsize=(8, 5))
+plt.plot(sol.x, sol.y[0], label='Aproximación solve_bvp')
+plt.plot(x_values, y_exacta(x_values), '--', label='Solución exacta')
+plt.xlabel('x')
+plt.ylabel('y')
+plt.title('Ejercicio 6 — BVP')
+plt.legend()
+plt.grid(alpha=0.3)
+plt.show()
+
+```
+
+```{python}
+#| code-fold: true
+#| fig-align: center
+
+plt.figure(figsize=(8, 5))
+plt.plot(sol.x, np.abs(sol.y[0] - y_exacta(sol.x)), label='Error absoluto')
+plt.xlabel('x')
+plt.ylabel('Error')
+plt.title('Ejercicio 6 — Error absoluto')
+plt.axhline(0, color='black', lw=1, ls='--')
+plt.legend()
+plt.grid(alpha=0.3)
+plt.show()
+
+```
+
+```{python}
+#| code-fold: true
+
+print(f"Error máximo: {np.max(np.abs(sol.y[0] - y_exacta(sol.x))):.2e}")
+
+```
+
+---
+
+## Ejercicio 7.
+
+\begin{equation}
+y'' + 4y = \cos(x), \qquad 0 \leq x \leq \frac{\pi}{4}, \quad y(0) = 0, \quad y\left(\frac{\pi}{4}\right) = 0.
+\end{equation}
+Solución exacta: $y(x) = -\frac{1}{3} \cos(2x)-\frac{\sqrt{2}}{6} \sin(2x)+ \frac{1}{3}\cos(x)$.
+
+```{python}
+#| code-fold: true
+#| fig-align: center
+
+y_exacta = lambda x: -(1/3)*np.cos(2*x) - (np.sqrt(2)/6)*np.sin(2*x) + (1/3)*np.cos(x)
+
+def f(x, U):
+    u1, u2 = U
+    return np.vstack([u2, np.cos(x) - 4*u1])
+
+def bc(Ua, Ub):
+    return np.array([Ua[0] - 0, Ub[0] - 0])
+
+x_values = np.linspace(0, np.pi/4, 100)
+U_init = np.zeros((2, x_values.size))
+
+sol = solve_bvp(f, bc, x_values, U_init)
+
+# Gráfica de la solución
+plt.figure(figsize=(8, 5))
+plt.plot(sol.x, sol.y[0], label='Aproximación solve_bvp')
+plt.plot(x_values, y_exacta(x_values), '--', label='Solución exacta')
+plt.xlabel('x')
+plt.ylabel('y')
+plt.title('Ejercicio 7 — BVP')
+plt.legend()
+plt.grid(alpha=0.3)
+plt.show()
+
+```
+
+```{python}
+#| code-fold: true
+#| fig-align: center
+
+plt.figure(figsize=(8, 5))
+plt.plot(sol.x, np.abs(sol.y[0] - y_exacta(sol.x)), label='Error absoluto')
+plt.xlabel('x')
+plt.ylabel('Error')
+plt.title('Ejercicio 7 — Error absoluto')
+plt.axhline(0, color='black', lw=1, ls='--')
+plt.legend()
+plt.grid(alpha=0.3)
+plt.show()
+
+```
+
+```{python}
+#| code-fold: true
+
+print(f"Error máximo: {np.max(np.abs(sol.y[0] - y_exacta(sol.x))):.2e}")
+
+```
+
+
+---
+
+## Ejercicio 8.
+
+\begin{equation}
+y'' = -(y')^2 - y + \log(x), \qquad 1 \leq x \leq 2, \quad y(1) = 0, \quad y(2) = \log(2).
+\end{equation}
+Solución exacta: $y(x) = \log(x)$.
+
+```{python}
+#| code-fold: true
+#| fig-align: center
+
+y_exacta = lambda x: np.log(x)
+
+def f(x, U):
+    u1, u2 = U
+    return np.vstack([u2, -u2**2 - u1 + np.log(x)])
+
+def bc(Ua, Ub):
+    return np.array([Ua[0] - 0, Ub[0] - np.log(2)])
+
+x_values = np.linspace(1, 2, 100)
+U_init = np.zeros((2, x_values.size))
+
+sol = solve_bvp(f, bc, x_values, U_init)
+
+# Gráfica de la solución
+plt.figure(figsize=(8, 5))
+plt.plot(sol.x, sol.y[0], label='Aproximación solve_bvp')
+plt.plot(x_values, y_exacta(x_values), '--', label='Solución exacta')
+plt.xlabel('x')
+plt.ylabel('y')
+plt.title('Ejercicio 8 — BVP')
+plt.legend()
+plt.grid(alpha=0.3)
+plt.show()
+
+```
+
+```{python}
+#| code-fold: true
+#| fig-align: center
+
+plt.figure(figsize=(8, 5))
+plt.plot(sol.x, np.abs(sol.y[0] - y_exacta(sol.x)), label='Error absoluto')
+plt.xlabel('x')
+plt.ylabel('Error')
+plt.title('Ejercicio 8 — Error absoluto')
+plt.axhline(0, color='black', lw=1, ls='--')
+plt.legend()
+plt.grid(alpha=0.3)
+plt.show()
+
+```
+
+```{python}
+#| code-fold: true
+
+print(f"Error máximo: {np.max(np.abs(sol.y[0] - y_exacta(sol.x))):.2e}")
+
+```
+
+
+---
+
+## Ejercicio 9.
+
+\begin{equation}
+y'' = y' \cos(x) - y \log(y), \qquad 0 \leq x \leq \frac{\pi}{2}, \quad y(0) = 1, \quad y\left(\frac{\pi}{2}\right) = e.
+\end{equation}
+Solución exacta: $y(x) = e^{\sin(x)}$.
+
+```{python}
+#| code-fold: true
+#| fig-align: center
+
+y_exacta = lambda x: np.exp(np.sin(x))
+
+def f(x, U):
+    u1, u2 = U
+    return np.vstack([u2, u2*np.cos(x) - u1*np.log(u1)])
+
+def bc(Ua, Ub):
+    return np.array([Ua[0] - 1, Ub[0] - np.e])
+
+x_values = np.linspace(0, np.pi/2, 100)
+U_init = np.ones((2, x_values.size))  
+
+sol = solve_bvp(f, bc, x_values, U_init)
+
+# Gráfica de la solución
+plt.figure(figsize=(8, 5))
+plt.plot(sol.x, sol.y[0], label='Aproximación solve_bvp')
+plt.plot(x_values, y_exacta(x_values), '--', label='Solución exacta')
+plt.xlabel('x')
+plt.ylabel('y')
+plt.title('Ejercicio 9 — BVP')
+plt.legend()
+plt.grid(alpha=0.3)
+plt.show()
+
+```
+
+```{python}
+#| code-fold: true
+#| fig-align: center
+
+plt.figure(figsize=(8, 5))
+plt.plot(sol.x, np.abs(sol.y[0] - y_exacta(sol.x)), label='Error absoluto')
+plt.xlabel('x')
+plt.ylabel('Error')
+plt.title('Ejercicio 9 — Error absoluto')
+plt.axhline(0, color='black', lw=1, ls='--')
+plt.legend()
+plt.grid(alpha=0.3)
+plt.show()
+
+```
+
+```{python}
+#| code-fold: true
+
+print(f"Error máximo: {np.max(np.abs(sol.y[0] - y_exacta(sol.x))):.2e}")
+
+```
+
+
+---
+
+## Ejercicio 10.
+
+\begin{equation}
+y'' = \frac{1}{2}(1- (y')^2-y \sin(x)), \qquad 0 \leq x \leq \pi, \quad y(0) = 2, \quad y(\pi) = 2.
+\end{equation}
+Solución exacta: $y(x) = 2 + \sin(x)$.
+
+```{python}
+#| code-fold: true
+#| fig-align: center
+
+y_exacta = lambda x: 2 + np.sin(x)
+
+def f(x, U):
+    u1, u2 = U
+    return np.vstack([u2, 0.5*(1 - u2**2 - u1*np.sin(x))])
+
+def bc(Ua, Ub):
+    return np.array([Ua[0] - 2, Ub[0] - 2])
+
+x_values = np.linspace(0, np.pi, 100)
+U_init = np.zeros((2, x_values.size))
+U_init[0] = 2   
+
+sol = solve_bvp(f, bc, x_values, U_init)
+
+# Gráfica de la solución
+plt.figure(figsize=(8, 5))
+plt.plot(sol.x, sol.y[0], label='Aproximación solve_bvp')
+plt.plot(x_values, y_exacta(x_values), '--', label='Solución exacta')
+plt.xlabel('x')
+plt.ylabel('y')
+plt.title('Ejercicio 10 — BVP')
+plt.legend()
+plt.grid(alpha=0.3)
+plt.show()
+
+```
+
+```{python}
+#| code-fold: true
+#| fig-align: center
+
+plt.figure(figsize=(8, 5))
+plt.plot(sol.x, np.abs(sol.y[0] - y_exacta(sol.x)), label='Error absoluto')
+plt.xlabel('x')
+plt.ylabel('Error')
+plt.title('Ejercicio 10 — Error absoluto')
+plt.axhline(0, color='black', lw=1, ls='--')
+plt.legend()
+plt.grid(alpha=0.3)
+plt.show()
+
+```
+
+```{python}
+#| code-fold: true
+
+print(f"Error máximo: {np.max(np.abs(sol.y[0] - y_exacta(sol.x))):.2e}")
+
+```
+
+
+---
+
+
+## Ejercicio 11.
+
+\begin{equation}
+y'' = 2y^3 -6y -2x^3, \qquad 1 \leq x \leq 2, \quad y(1) = 2, \quad y(2) = \frac{5}{2}.
+\end{equation}
+Solución exacta: $y(x) = x+\frac{1}{x}$.
+
+```{python}
+#| code-fold: true
+#| fig-align: center
+
+y_exacta = lambda x: x + 1/x
+
+def f(x, U):
+    u1, u2 = U
+    return np.vstack([u2, 2*u1**3 - 6*u1 - 2*x**3])
+
+def bc(Ua, Ub):
+    return np.array([Ua[0] - 2, Ub[0] - 5/2])
+
+x_values = np.linspace(1, 2, 100)
+U_init = np.zeros((2, x_values.size))
+U_init[0] = y_exacta(x_values)  
+
+sol = solve_bvp(f, bc, x_values, U_init)
+
+# Gráfica de la solución
+plt.figure(figsize=(8, 5))
+plt.plot(sol.x, sol.y[0], label='Aproximación solve_bvp')
+plt.plot(x_values, y_exacta(x_values), '--', label='Solución exacta')
+plt.xlabel('x')
+plt.ylabel('y')
+plt.title('Ejercicio 11 — BVP')
+plt.legend()
+plt.grid(alpha=0.3)
+plt.show()
+
+```
+
+```{python}
+#| code-fold: true
+#| fig-align: center
+
+plt.figure(figsize=(8, 5))
+plt.plot(sol.x, np.abs(sol.y[0] - y_exacta(sol.x)), label='Error absoluto')
+plt.xlabel('x')
+plt.ylabel('Error')
+plt.title('Ejercicio 11 — Error absoluto')
+plt.axhline(0, color='black', lw=1, ls='--')
+plt.legend()
+plt.grid(alpha=0.3)
+plt.show()
+
+```
+
+```{python}
+#| code-fold: true
+
+print(f"Error máximo: {np.max(np.abs(sol.y[0] - y_exacta(sol.x))):.2e}")
+
+```
+
+
+---
+
+## Ejercicio 12.
+
+\begin{equation}
+y'' = y'+2(y -\log(x))^3-\frac{1}{x} , \qquad 2 \leq x \leq 3, \quad y(2) = \frac{1}{2} + \log(2), \quad y(3) = \frac{1}{3} + \log(3).
+\end{equation}
+Solución exacta: $y(x) = \frac{1}{x} + \log(x)$.    
+
+```{python}
+#| code-fold: true
+#| fig-align: center
+
+y_exacta = lambda x: 1/x + np.log(x)
+
+def f(x, U):
+    u1, u2 = U
+    return np.vstack([u2, u2 + 2*(u1 - np.log(x))**3 - 1/x])
+
+def bc(Ua, Ub):
+    return np.array([Ua[0] - (0.5 + np.log(2)), Ub[0] - (1/3 + np.log(3))])
+
+x_values = np.linspace(2, 3, 100)
+U_init = np.zeros((2, x_values.size))
+U_init[0] = y_exacta(x_values)  
+
+sol = solve_bvp(f, bc, x_values, U_init)
+
+# Gráfica de la solución
+plt.figure(figsize=(8, 5))
+plt.plot(sol.x, sol.y[0], label='Aproximación solve_bvp')
+plt.plot(x_values, y_exacta(x_values), '--', label='Solución exacta')
+plt.xlabel('x')
+plt.ylabel('y')
+plt.title('Ejercicio 12 — BVP')
+plt.legend()
+plt.grid(alpha=0.3)
+plt.show()
+
+
+```
+
+```{python}
+#| code-fold: true
+#| fig-align: center
+
+plt.figure(figsize=(8, 5))
+plt.plot(sol.x, np.abs(sol.y[0] - y_exacta(sol.x)), label='Error absoluto')
+plt.xlabel('x')
+plt.ylabel('Error')
+plt.title('Ejercicio 12 — Error absoluto')
+plt.axhline(0, color='black', lw=1, ls='--')
+plt.legend()
+plt.grid(alpha=0.3)
+plt.show()
+
+```
+
+```{python}
+#| code-fold: true
+
+print(f"Error máximo: {np.max(np.abs(sol.y[0] - y_exacta(sol.x))):.2e}")
+
+```
+
+
+---
+
+## Ejercicio 13.
+
+\begin{equation}
+y'' - \mu (y^2-1)y' + y =0, \qquad 0 \leq x \leq 2, \quad y(0) = 0, \quad y(2) = 1.
+\end{equation}
+Donde $\mu = 1/2$. 
+
+```{python}
+#| code-fold: true
+#| fig-align: center
+
+mu = 1/2
+
+def f(x, U):
+    u1, u2 = U
+    return np.vstack([u2, mu*(u1**2 - 1)*u2 - u1])
+
+def bc(Ua, Ub):
+    return np.array([Ua[0] - 0, Ub[0] - 1])
+
+x_values = np.linspace(0, 2, 100)
+U_init = np.zeros((2, x_values.size))
+U_init[0] = x_values/2  
+
+sol = solve_bvp(f, bc, x_values, U_init)
+
+# Gráfica de la solución 
+plt.figure(figsize=(8, 5))
+plt.plot(sol.x, sol.y[0], label='Aproximación solve_bvp')
+plt.plot(sol.x, sol.y[1], label="y'(x)")
+plt.xlabel('x')
+plt.ylabel('y')
+plt.title('Ejercicio 13 — BVP (Van der Pol)')
+plt.legend()
+plt.grid(alpha=0.3)
+plt.show()
+
+```
+
+
+```{python}
+#| code-fold: true
+
+print(f"Convergió: {sol.success}")
+print(f"Mensaje: {sol.message}")
+
+```
+
+
+---
+
+
+
+
+
+
+
+
+
+
